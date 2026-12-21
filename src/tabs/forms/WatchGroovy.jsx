@@ -1,4 +1,4 @@
-import { Checkbox, Input } from "@sunwu51/camel-ui";
+import { Checkbox } from "@sunwu51/camel-ui";
 import { Editor } from "@monaco-editor/react";
 
 export function WatchGroovy({ form, outer = false }) {
@@ -34,48 +34,6 @@ export function WatchGroovy({ form, outer = false }) {
                         }} />
                 )}
             </form.Field>
-            <details className="mt-3 text-sm">
-                <summary className="cursor-pointer">OGNL options</summary>
-                <div className="mt-2 space-y-2">
-                    <form.Field name="ognl">
-                        {field => (
-                            <Input size="sm" className="p-0" name={field.name}
-                                onBlur={field.handleBlur} onChange={value => field.handleChange(value)}
-                                label="OGNL expression (instead of Groovy)"
-                                placeholder='@w.util.SpringUtils@getSpringBootApplicationContext().getBean("userController").getUserById(1)' />
-                        )}
-                    </form.Field>
-                    <form.Field name="variables" validators={{
-                        onChange: ({ value }) => validateVariables(value),
-                    }}>
-                        {field => (
-                            <>
-                                <Input size="sm" className="p-0" name={field.name}
-                                    onBlur={field.handleBlur} onChange={value => field.handleChange(value)}
-                                    label="Custom OGNL variables (JSON)"
-                                    placeholder={outer ? '{"result":"#res"}' : '{"user":"#req[0]"}'} />
-                                {field.state.meta.errors?.length > 0 && (
-                                    <em role="alert" className="text-[var(--w-red)]">{field.state.meta.errors.join(', ')}</em>
-                                )}
-                            </>
-                        )}
-                    </form.Field>
-                </div>
-            </details>
         </div>
     )
-}
-
-function validateVariables(value) {
-    if (!value || !value.trim()) {
-        return undefined;
-    }
-    try {
-        const parsed = JSON.parse(value);
-        return parsed && !Array.isArray(parsed) && typeof parsed === 'object'
-            ? undefined
-            : 'variables should be a JSON object';
-    } catch (e) {
-        return 'Invalid JSON object';
-    }
 }

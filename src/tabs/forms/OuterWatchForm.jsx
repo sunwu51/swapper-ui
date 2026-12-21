@@ -62,26 +62,15 @@ export function OuterWatchForm() {
             printLvt: false,
             groovy: '',
             scriptOnly: false,
-            ognl: '',
-            variables: '',
         },
         onSubmit: async ({ value }) => {
             const scriptError = validateWatchScript(value);
             if (scriptError) return toast(scriptError);
-            const { variables, ...rest } = value;
-            let parsedVariables;
-            try {
-                parsedVariables = parseVariables(variables);
-            } catch (e) {
-                toast('❗ variables should be a JSON object')
-                return;
-            }
             const data = {
                 id: genTraceId(),
                 timestamp: new Date().getTime(),
                 type: "OUTER_WATCH",
-                ...rest,
-                variables: parsedVariables,
+                ...value,
             }
             if (readyState == ReadyState.OPEN) {
                 sendMessage(JSON.stringify(data))
@@ -425,15 +414,4 @@ function findCallTokenColumns(line, methodName) {
         fromIndex = index + methodName.length;
     }
     return columns;
-}
-
-function parseVariables(value) {
-    if (!value || !value.trim()) {
-        return undefined;
-    }
-    const parsed = JSON.parse(value);
-    if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') {
-        throw new Error('variables should be a JSON object');
-    }
-    return parsed;
 }
