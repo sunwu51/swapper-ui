@@ -1,3 +1,5 @@
+import { validateWatchScript } from "./watchScript";
+import { WatchGroovy } from "./WatchGroovy";
 import { Button, Checkbox, Input, Radio, RadioGroup } from "@sunwu51/camel-ui";
 import { TabPanelItem, genTraceId } from "@/tabs/Common";
 import { useForm } from '@tanstack/react-form'
@@ -58,10 +60,14 @@ export function OuterWatchForm() {
             innerSignature: '',
             includeNested: true,
             printLvt: false,
+            groovy: '',
+            scriptOnly: false,
             ognl: '',
             variables: '',
         },
         onSubmit: async ({ value }) => {
+            const scriptError = validateWatchScript(value);
+            if (scriptError) return toast(scriptError);
             const { variables, ...rest } = value;
             let parsedVariables;
             try {
@@ -284,6 +290,7 @@ export function OuterWatchForm() {
                     </form.Field>
                 </div>
                 <div className="my-2">
+                    <WatchGroovy form={form} outer />
                     <form.Field name="ognl">
                         {(field) => (
                             <Input size="sm" className="p-0"
