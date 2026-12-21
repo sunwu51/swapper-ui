@@ -286,7 +286,7 @@ export function OuterWatchForm() {
                             isSelected={field.state.value}
                             onBlur={field.handleBlur}
                             onChange={(v) => field.handleChange(v)}
-                        >print local variables from LVT</Checkbox>}
+                        >capture local variables from LVT</Checkbox>}
                     </form.Field>
                 </div>
                 <WatchGroovy form={form} outer />

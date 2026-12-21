@@ -16,7 +16,7 @@ export function WatchGroovy({ form, outer = false }) {
                 </form.Field>
             </div>
             <p className="mb-2 text-xs">
-                Runs on the application thread. Use target, args, result, error, cost (ms){outer && ', line'}.
+                Runs on the application thread. Use target, args, result, error, cost (ms), ctx (Spring or null), mdc{outer && ', line, and locals with LVT enabled'}.
                 Return skip() to suppress a hit.
             </p>
             <form.Field name="groovy">
