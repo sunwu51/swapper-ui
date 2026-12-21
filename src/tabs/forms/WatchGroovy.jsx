@@ -1,29 +1,81 @@
+import { Checkbox, Input } from "@sunwu51/camel-ui";
+import { Editor } from "@monaco-editor/react";
+
 export function WatchGroovy({ form, outer = false }) {
     return (
-        <details className="my-2">
-            <summary className="cursor-pointer text-sm">Groovy (instead of OGNL)</summary>
-            <p className="my-1 text-xs">
+        <div className="my-3">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-medium">Groovy script</span>
+                <form.Field name="scriptOnly">
+                    {field => (
+                        <Checkbox name={field.name} isSelected={field.state.value}
+                            onBlur={field.handleBlur} onChange={value => field.handleChange(value)}>
+                            Only show script output
+                        </Checkbox>
+                    )}
+                </form.Field>
+            </div>
+            <p className="mb-2 text-xs">
                 Runs on the application thread. Use target, args, result, error, cost (ms){outer && ', line'}.
                 Return skip() to suppress a hit.
             </p>
             <form.Field name="groovy">
                 {field => (
-                    <textarea aria-label="Groovy script" rows={4}
-                        className="w-full rounded border bg-transparent p-2 font-mono text-sm"
-                        placeholder="return [value: result, costMs: cost]"
-                        value={field.state.value} onBlur={field.handleBlur}
-                        onChange={event => field.handleChange(event.target.value)} />
+                    <Editor height="180px" defaultLanguage="java" theme="vs-dark"
+                        value={field.state.value}
+                        onChange={value => field.handleChange(value ?? '')}
+                        options={{
+                            ariaLabel: 'Groovy script',
+                            automaticLayout: true,
+                            fontSize: 12,
+                            minimap: { enabled: false },
+                            scrollBeyondLastLine: false,
+                            wordWrap: 'on',
+                        }} />
                 )}
             </form.Field>
-            <form.Field name="scriptOnly">
-                {field => (
-                    <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={field.state.value}
-                            onChange={event => field.handleChange(event.target.checked)} />
-                        Only show script output
-                    </label>
-                )}
-            </form.Field>
-        </details>
+            <details className="mt-3 text-sm">
+                <summary className="cursor-pointer">OGNL options</summary>
+                <div className="mt-2 space-y-2">
+                    <form.Field name="ognl">
+                        {field => (
+                            <Input size="sm" className="p-0" name={field.name}
+                                onBlur={field.handleBlur} onChange={value => field.handleChange(value)}
+                                label="OGNL expression (instead of Groovy)"
+                                placeholder='@w.util.SpringUtils@getSpringBootApplicationContext().getBean("userController").getUserById(1)' />
+                        )}
+                    </form.Field>
+                    <form.Field name="variables" validators={{
+                        onChange: ({ value }) => validateVariables(value),
+                    }}>
+                        {field => (
+                            <>
+                                <Input size="sm" className="p-0" name={field.name}
+                                    onBlur={field.handleBlur} onChange={value => field.handleChange(value)}
+                                    label="Custom OGNL variables (JSON)"
+                                    placeholder={outer ? '{"result":"#res"}' : '{"user":"#req[0]"}'} />
+                                {field.state.meta.errors?.length > 0 && (
+                                    <em role="alert" className="text-[var(--w-red)]">{field.state.meta.errors.join(', ')}</em>
+                                )}
+                            </>
+                        )}
+                    </form.Field>
+                </div>
+            </details>
+        </div>
     )
+}
+
+function validateVariables(value) {
+    if (!value || !value.trim()) {
+        return undefined;
+    }
+    try {
+        const parsed = JSON.parse(value);
+        return parsed && !Array.isArray(parsed) && typeof parsed === 'object'
+            ? undefined
+            : 'variables should be a JSON object';
+    } catch (e) {
+        return 'Invalid JSON object';
+    }
 }

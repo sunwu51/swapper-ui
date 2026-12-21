@@ -135,40 +135,7 @@ export function WatchForm() {
                         )}
                     </form.Field>
                 </div>
-                <div className="my-2">
-                    <WatchGroovy form={form} />
-                    <form.Field name="ognl">
-                        {(field) => (
-                            <Input size="sm" className="p-0"
-                                name={field.name}
-                                onBlur={field.handleBlur}
-                                onChange={(v) => field.handleChange(v)}
-                                label="Optional OGNL expression"
-                                placeholder='@w.util.SpringUtils@getSpringBootApplicationContext().getBean("userController").getUserById(1)'
-                            ></Input>
-                        )}
-                    </form.Field>
-                </div>
-                <div className="my-2">
-                    <form.Field name="variables" validators={{
-                        onChange: ({ value }) => validateVariables(value),
-                    }}>
-                        {(field) => (
-                            <>
-                                <Input size="sm" className="p-0"
-                                    name={field.name}
-                                    onBlur={field.handleBlur}
-                                    onChange={(v) => field.handleChange(v)}
-                                    label="Custom OGNL variables(JSON)"
-                                    placeholder='{"user":"#req[0]","saved":"@w.Global@stash(\"last\", #res)"}'
-                                ></Input>
-                                {field.state.meta.errors ? (
-                                    <em role="alert" className="text-[var(--w-red)]">{field.state.meta.errors.join(', ')}</em>
-                                ) : null}
-                            </>
-                        )}
-                    </form.Field>
-                </div>
+                <WatchGroovy form={form} />
                 <Button size="sm" type="submit">watch</Button>
             </div>
         </form>
@@ -184,18 +151,4 @@ function parseVariables(value) {
         throw new Error('variables should be a JSON object');
     }
     return parsed;
-}
-
-function validateVariables(value) {
-    if (!value || !value.trim()) {
-        return undefined;
-    }
-    try {
-        const parsed = JSON.parse(value);
-        return parsed && !Array.isArray(parsed) && typeof parsed === 'object'
-            ? undefined
-            : 'variables should be a JSON object';
-    } catch (e) {
-        return 'Invalid JSON object';
-    }
 }
