@@ -1,23 +1,23 @@
-import { Button, Checkbox, Input, Radio, RadioGroup } from "@sunwu51/camel-ui";
+import { Button, Checkbox, Input } from "@sunwu51/camel-ui";
 import { TabPanelItem, genTraceId } from "@/tabs/Common";
 import { useForm } from '@tanstack/react-form'
 import { useWebSocketContext } from "@/layout";
 import { ReadyState } from "@/layout";
-import { Editor } from "@monaco-editor/react";
-import { useState } from "react";
+import { ChangeEditor } from "./ChangeEditor";
 import toast from "react-hot-toast";
 
-const defultCode = `{
+const defaultChangeResultCode = `{
     // args: $1 $2 $3, returnVal: $_ 
     // $_ = java.util.UUID.randomUUID().toString();
 }`
 
 export function ChangeResultForm() {
     const { sendMessage, readyState } = useWebSocketContext();
-    const [code, setCode] = useState(defultCode);
     const form = useForm({
         defaultValues: {
-            mode: 1,
+            mode: 2,
+            javaBody: defaultChangeResultCode,
+            groovyBody: 'return proceed()',
             signature: '',
             innerSignature: '',
             paramTypes: '',
@@ -36,7 +36,7 @@ export function ChangeResultForm() {
                 innerMethod: value.innerSignature.split("#")[1],
                 mode: value.mode,
                 includeNested: value.includeNested,
-                body: code  ,
+                body: value.mode === 2 ? value.groovyBody : value.javaBody,
 
             }
             if (readyState == ReadyState.OPEN) {
@@ -48,12 +48,11 @@ export function ChangeResultForm() {
     })
     return <TabPanelItem title="OuterChange">
         <div className="my-4 mx-2">
-            <p>Similar with ChangeBody, but focus at the inner method</p>
+            <p>Replace matching calls inside the outer method.</p>
         </div>
         <div className="my-4 mx-2">
             <form
                 onSubmit={(e) => {
-                    console.log(e)
                     e.preventDefault();
                     e.stopPropagation();
                     form.handleSubmit();
@@ -109,18 +108,7 @@ export function ChangeResultForm() {
                                 ) : null}
                             </>)}</form.Field>
                 </div>
-                <div className="my-2">
-                    <form.Field name="mode" >
-                        {(field) => (
-                            <RadioGroup variant="segmented" size="sm"
-                                name={field.name}
-                                onBlur={field.handleBlur}
-                                onChange={(v) => field.handleChange(v)}
-                                defaultValue={1} label="engine">
-                                <Radio value={0}>Javassist</Radio>
-                                <Radio value={1}>ASM</Radio>
-                            </RadioGroup>)}</form.Field>
-                </div>
+
                 <div className="my-2">
                     <form.Field name="includeNested">
                         {(field) => <Checkbox name={field.name}
@@ -130,13 +118,7 @@ export function ChangeResultForm() {
                         >include synchronous lambdas and anonymous inner classes</Checkbox>}
                     </form.Field>
                 </div>
-                <div className="my-2">
-                    <Editor height="200px" defaultLanguage="java"
-                        value={code}
-                        onChange={(content)=>setCode(content)}
-                        theme="vs-dark"
-                        options={{ automaticLayout: true }} />
-                </div>
+                <ChangeEditor form={form} inner />
 
                 <Button size="sm" type="submit">ChangeResult</Button>
             </form>

@@ -3,6 +3,7 @@ import Watch from './tabs/Watch';
 import ChangeBody from './tabs/ChangeBody';
 import Execute from './tabs/Execute';
 import ReplaceClass from './tabs/ReplaceClass';
+import Library from './tabs/Library';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import LogContent from './logs/LogContent';
 import SplitPane from './SplitPane';
@@ -231,7 +232,7 @@ export default function Layout() {
             }}>
                 <div className='mx-2 flex items-end gap-3'>
                     <div>
-                        <div className='mb-1 text-sm font-semibold'>ClassLoader for class-target, Exec, and Eval operations</div>
+                        <div className='mb-1 text-sm font-semibold'>ClassLoader for class-target, Exec, Eval and Library operations</div>
                         <Select size="sm" key={classLoaderOptions.join('|')} items={classLoaderOptions}
                             className='w-[650px]' defaultIndex={classLoaderDefaultIndex}
                             onSelectedItemChange={(event) => {
@@ -253,6 +254,9 @@ export default function Layout() {
                             </TabsItem>
                             <TabsItem title='Exec'>
                                 <Execute />
+                            </TabsItem>
+                            <TabsItem title='Library'>
+                                <Library />
                             </TabsItem>
                             <TabsItem title='Rep/Dec'>
                                 <ReplaceClass />
@@ -276,6 +280,7 @@ const CLASS_LOADER_MESSAGE_TYPES = new Set([
     'DECOMPILE',
     'EXEC',
     'EVAL',
+    'GROOVY_LIBRARY',
 ]);
 
 function normalizeBaseUrl(url) {
@@ -301,6 +306,7 @@ function messageTypeToToolName(type) {
         FIND_SUBCLASSES: 'find_subclasses',
         EXEC: 'exec',
         EVAL: 'eval',
+        GROOVY_LIBRARY: 'groovy_library',
         DELETE: 'delete_transformer',
         RESET: 'reset',
         PING: 'list_transformers',

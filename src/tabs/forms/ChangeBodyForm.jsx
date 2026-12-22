@@ -1,10 +1,9 @@
-import { Button, Input, Radio, RadioGroup } from "@sunwu51/camel-ui";
+import { Button, Input } from "@sunwu51/camel-ui";
 import { TabPanelItem, genTraceId } from "@/tabs/Common";
 import { useForm } from '@tanstack/react-form'
 import { useWebSocketContext } from "@/layout";
 import { ReadyState } from "@/layout";
-import { Editor } from "@monaco-editor/react";
-import { useState } from "react";
+import { ChangeEditor } from "./ChangeEditor";
 import toast from "react-hot-toast";
 
 const defaultChangeBodyCode = `{
@@ -13,13 +12,13 @@ const defaultChangeBodyCode = `{
 
 export function ChangeBodyForm() {
     const { sendMessage, readyState } = useWebSocketContext();
-    const [code, setCode] = useState(defaultChangeBodyCode);
     const form = useForm({
         defaultValues: {
-            mode: 1,
+            mode: 2,
+            javaBody: defaultChangeBodyCode,
+            groovyBody: 'return UUID.randomUUID().toString()',
             signature: '',
             paramTypes: '',
-            body: code
         },
         onSubmit: async ({ value }) => {
             const data = {
@@ -28,7 +27,7 @@ export function ChangeBodyForm() {
                 type: "CHANGE_BODY",
                 className: value.signature.split("#")[0],
                 method: value.signature.split("#")[1],
-                body: code,
+                body: value.mode === 2 ? value.groovyBody : value.javaBody,
                 mode: value.mode,
                 paramTypes: value.paramTypes.split(",").map(it => it.trim())
                     .filter(it => it.length !== 0)
@@ -42,12 +41,11 @@ export function ChangeBodyForm() {
     })
     return <TabPanelItem title="ChangeBody" open={true}>
         <div className="my-4 mx-2">
-            <p>Replace the whole method body using the code inputed</p>
+            <p>Replace the entire method body.</p>
         </div>
         <div className="my-4 mx-2">
             <form
                 onSubmit={(e) => {
-                    console.log(e)
                     e.preventDefault();
                     e.stopPropagation();
                     form.handleSubmit();
@@ -92,29 +90,8 @@ export function ChangeBodyForm() {
                     </form.Field>
 
                 </div>
-                <div className="my-2">
-                    <form.Field name="mode">
-                        {(field) => (
-                            <>
-                                <RadioGroup variant="segmented" size="sm"
-                                    name={field.name}
-                                    onBlur={field.handleBlur}
-                                    onChange={(v) => field.handleChange(v)}
-                                    defaultValue={1} label="engine">
-                                    <Radio value={0}>Javassist</Radio>
-                                    <Radio value={1}>ASM</Radio>
-                                </RadioGroup>
-                            </>
-                        )}
-                    </form.Field>
-                </div>
-                <div className="my-2">
-                    <Editor height="100px" defaultLanguage="java"
-                        value={code}
-                        onChange={(content) => { setCode(content) }}
-                        theme="vs-dark"
-                        options={{ automaticLayout: true }} />
-                </div>
+
+                <ChangeEditor form={form} />
 
                 <Button size="sm" type="submit">ChangeBody</Button>
             </form>
