@@ -15,7 +15,7 @@ export function ChangeResultForm() {
     const { sendMessage, readyState } = useWebSocketContext();
     const form = useForm({
         defaultValues: {
-            mode: 1,
+            mode: 2,
             javaBody: defaultChangeResultCode,
             groovyBody: 'return proceed()',
             signature: '',

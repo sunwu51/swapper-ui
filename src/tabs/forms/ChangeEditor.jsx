@@ -9,18 +9,18 @@ export function ChangeEditor({ form, inner = false }) {
                 return (
                     <div className="my-2">
                         <RadioGroup variant="segmented" size="sm" label="Engine"
-                            name={mode.name} defaultValue={1} onBlur={mode.handleBlur}
+                            name={mode.name} defaultValue={2} onBlur={mode.handleBlur}
                             onChange={value => mode.handleChange(Number(value))}>
-                            <Radio value={0}>Javassist</Radio>
-                            <Radio value={1}>ASM</Radio>
                             <Radio value={2}>Groovy</Radio>
+                            <Radio value={1}>ASM</Radio>
+                            <Radio value={0}>Javassist</Radio>
                         </RadioGroup>
                         {groovy ? (
                             <p className="my-2 text-xs">
                                 Use target, args, ctx and mdc. {inner
                                     ? 'target is the callee. Call proceed() to run the original with the current args (repeated calls repeat execution), or return a replacement to skip it. For void methods the returned value is ignored.'
                                     : 'Return the new value directly. The original body will not run.'}
-                                {' '}Script errors propagate to the caller.
+                                {' '}Script errors propagate to the caller. Published Library modules can be called by name, e.g. demo.add(1, 2).
                             </p>
                         ) : inner && (
                             <p className="my-2 text-xs">

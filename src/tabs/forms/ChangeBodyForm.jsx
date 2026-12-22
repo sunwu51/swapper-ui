@@ -14,7 +14,7 @@ export function ChangeBodyForm() {
     const { sendMessage, readyState } = useWebSocketContext();
     const form = useForm({
         defaultValues: {
-            mode: 1,
+            mode: 2,
             javaBody: defaultChangeBodyCode,
             groovyBody: 'return UUID.randomUUID().toString()',
             signature: '',
