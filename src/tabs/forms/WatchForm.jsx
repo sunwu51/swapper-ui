@@ -17,6 +17,7 @@ export function WatchForm() {
             depthForJson: 3,
             groovy: '',
             scriptOnly: false,
+            libraryFields: [],
         },
         onSubmit: async ({ value }) => {
             // Do something with form data

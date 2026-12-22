@@ -62,6 +62,7 @@ export function OuterWatchForm() {
             printLvt: false,
             groovy: '',
             scriptOnly: false,
+            libraryFields: [],
         },
         onSubmit: async ({ value }) => {
             const scriptError = validateWatchScript(value);
