@@ -4,6 +4,7 @@ import { useForm } from '@tanstack/react-form'
 import { useWebSocketContext } from "@/layout";
 import { ReadyState } from "@/layout";
 import toast from "react-hot-toast";
+import { MaxHitField, maxHitPayload } from "./MaxHitField";
 
 export function TraceFrom() {
     const { sendMessage, readyState } = useWebSocketContext();
@@ -12,14 +13,16 @@ export function TraceFrom() {
             signature: '',
             minCost: 0,
             ignoreZero: false,
-            includeNested: true
+            includeNested: true,
+            maxHit: '',
         },
         onSubmit: async ({ value }) => {
             const data = {
                 id: genTraceId(),
                 timestamp: new Date().getTime(),
                 type: "TRACE",
-                ...value
+                ...value,
+                maxHit: maxHitPayload(value.maxHit),
             }
             if (readyState == ReadyState.OPEN) {
                 sendMessage(JSON.stringify(data))
@@ -98,6 +101,7 @@ export function TraceFrom() {
                         >include synchronous lambdas and anonymous inner classes</Checkbox>}
                     </form.Field>
                 </div>
+                <MaxHitField form={form} />
                 <Button size="sm" type="submit" isDisabled={!form.state.isValid}>trace</Button>
             </form>
         </div>

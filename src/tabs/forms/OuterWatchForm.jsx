@@ -6,6 +6,7 @@ import { useForm } from '@tanstack/react-form'
 import { useWebSocketContext } from "@/layout";
 import { ReadyState } from "@/layout";
 import toast from "react-hot-toast";
+import { MaxHitField, maxHitPayload } from "./MaxHitField";
 import { Editor } from "@monaco-editor/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -62,6 +63,7 @@ export function OuterWatchForm() {
             printLvt: false,
             groovy: '',
             scriptOnly: false,
+            maxHit: '',
         },
         onSubmit: async ({ value }) => {
             const scriptError = validateWatchScript(value);
@@ -71,6 +73,7 @@ export function OuterWatchForm() {
                 timestamp: new Date().getTime(),
                 type: "OUTER_WATCH",
                 ...value,
+                maxHit: maxHitPayload(value.maxHit),
             }
             if (readyState == ReadyState.OPEN) {
                 sendMessage(JSON.stringify(data))
@@ -278,6 +281,7 @@ export function OuterWatchForm() {
                         >capture local variables from LVT</Checkbox>}
                     </form.Field>
                 </div>
+                <MaxHitField form={form} />
                 <WatchGroovy form={form} outer />
                 <div className="flex gap-2">
                     <Button size="sm" type="submit">watch</Button>
