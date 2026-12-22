@@ -15,12 +15,18 @@ export function ChangeEditor({ form, inner = false }) {
                             <Radio value={1}>ASM</Radio>
                             <Radio value={2}>Groovy</Radio>
                         </RadioGroup>
-                        {groovy && (
+                        {groovy ? (
                             <p className="my-2 text-xs">
                                 Use target, args, ctx and mdc. {inner
-                                    ? 'target is the callee. Call proceed() once to run the original with the current args, or return a replacement to skip it.'
+                                    ? 'target is the callee. Call proceed() to run the original with the current args (repeated calls repeat execution), or return a replacement to skip it. For void methods the returned value is ignored.'
                                     : 'Return the new value directly. The original body will not run.'}
                                 {' '}Script errors propagate to the caller.
+                            </p>
+                        ) : inner && (
+                            <p className="my-2 text-xs">
+                                Use $1, $2, ... for callee arguments; assign $_ for the result. {mode.state.value === 0
+                                    ? 'Call $proceed($$) to run the original with all current arguments.'
+                                    : 'Call $proceed() or $proceed($$) to run the original with all current arguments.'}
                             </p>
                         )}
                         <form.Field key={groovy ? 'groovy' : 'java'} name={groovy ? 'groovyBody' : 'javaBody'}>
