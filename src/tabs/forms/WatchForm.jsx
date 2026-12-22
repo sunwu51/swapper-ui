@@ -6,6 +6,7 @@ import { useForm } from '@tanstack/react-form'
 import { useWebSocketContext } from "@/layout";
 import { ReadyState } from "@/layout";
 import toast from "react-hot-toast";
+import { MaxHitField, maxHitPayload } from "./MaxHitField";
 
 export function WatchForm() {
     const { sendMessage, readyState } = useWebSocketContext();
@@ -17,6 +18,7 @@ export function WatchForm() {
             depthForJson: 3,
             groovy: '',
             scriptOnly: false,
+            maxHit: '',
         },
         onSubmit: async ({ value }) => {
             // Do something with form data
@@ -27,6 +29,7 @@ export function WatchForm() {
                 timestamp: new Date().getTime(),
                 type: "WATCH",
                 ...value,
+                maxHit: maxHitPayload(value.maxHit),
             }
             if (readyState == ReadyState.OPEN) {
                 sendMessage(JSON.stringify(data))
@@ -124,6 +127,7 @@ export function WatchForm() {
                         )}
                     </form.Field>
                 </div>
+                <MaxHitField form={form} />
                 <WatchGroovy form={form} />
                 <Button size="sm" type="submit">watch</Button>
             </div>
