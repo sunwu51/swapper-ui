@@ -42,9 +42,11 @@ export default function Layout() {
 
     useEffect(() => {
         document.documentElement.style.zoom = pageZoom;
+        document.documentElement.style.setProperty('--page-zoom', pageZoom);
         window.localStorage.setItem('swapper-page-zoom', String(pageZoom));
         return () => {
             document.documentElement.style.zoom = '';
+            document.documentElement.style.removeProperty('--page-zoom');
         };
     }, [pageZoom]);
 
@@ -201,7 +203,7 @@ export default function Layout() {
                 lineHeight: 1.45,
             },
         }} /></div>
-        <div>
+        <div className='app-shell'>
             <div className='m-2 flex flex-wrap items-end gap-3'>
                 <div>
                     <Input size="sm" value={urlInput} className='w-[550px]' defaultValue={defaultUrl} onChange={setUrlInput} aria-label='urlInput'></Input>
@@ -228,6 +230,8 @@ export default function Layout() {
             <WebSocketContext.Provider value={{
                 sendMessage,
                 lastMessage,
+                classLoaderHash,
+                apiBaseUrl,
                 readyState,
             }}>
                 <div className='mx-2 flex items-end gap-3'>
@@ -243,9 +247,9 @@ export default function Layout() {
                     </div>
                     <Button size="sm" onPress={refreshClassLoaders}>Refresh ClassLoaders</Button>
                 </div>
-                <SplitPane className='p-2' left={
-                    <Card className='min-w-0'>
-                        <Tabs variant='line' tabPanelClassName='min-h-[84vh] pt-2'>
+                <SplitPane className='min-h-0 flex-1 p-2' left={
+                    <Card className='workspace-card min-w-0'>
+                        <Tabs variant='line' tabPanelClassName='pt-2'>
                             <TabsItem title='Watch'>
                                 <Watch />
                             </TabsItem>
@@ -275,6 +279,7 @@ const CLASS_LOADER_MESSAGE_TYPES = new Set([
     'OUTER_WATCH',
     'TRACE',
     'MONITOR',
+    'LINE_WATCH',
     'CHANGE_BODY',
     'CHANGE_RESULT',
     'REPLACE_CLASS',
@@ -301,6 +306,7 @@ function messageTypeToToolName(type) {
         OUTER_WATCH: 'outer_watch',
         TRACE: 'trace',
         MONITOR: 'monitor',
+        LINE_WATCH: 'line_watch',
         CHANGE_BODY: 'change_body',
         CHANGE_RESULT: 'change_result',
         REPLACE_CLASS: 'replace_class',

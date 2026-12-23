@@ -89,7 +89,7 @@ export default function Library() {
 
     return <div className="p-3">
         <p className="mb-3 text-sm">
-            Define functions once, publish them, then call them by name in Eval, Watch, OuterWatch, and ChangeBody or ChangeResult with the Groovy engine, e.g. <code>demo.add(1, 2)</code>.
+            Define functions once, publish them, then call them by name in Eval, Watch, OuterWatch, LineWatch, and ChangeBody or ChangeResult with the Groovy engine, e.g. <code>demo.add(1, 2)</code>.
         </p>
         <div className="mb-3 flex flex-wrap items-center gap-2">
             <Button size="sm" onPress={() => add("", "")}>New module</Button>

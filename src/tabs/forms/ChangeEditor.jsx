@@ -22,11 +22,13 @@ export function ChangeEditor({ form, inner = false }) {
                                     : 'Return the new value directly. The original body will not run.'}
                                 {' '}Script errors propagate to the caller. Published Library modules can be called by name, e.g. demo.add(1, 2).
                             </p>
-                        ) : inner && (
+                        ) : (
                             <p className="my-2 text-xs">
-                                Use $1, $2, ... for callee arguments; assign $_ for the result. {mode.state.value === 0
-                                    ? 'Call $proceed($$) to run the original with all current arguments.'
-                                    : 'Call $proceed() or $proceed($$) to run the original with all current arguments.'}
+                                {inner
+                                    ? `Use $1, $2, ... for callee arguments; assign $_ for the result. ${mode.state.value === 0
+                                        ? 'Call $proceed($$) to run the original with all current arguments.'
+                                        : 'Call $proceed() or $proceed($$) to run the original with all current arguments.'}`
+                                    : 'Use $1, $2, ... for the method arguments and return the new value. The original body will not run, so $_ and $proceed() are not available.'}
                             </p>
                         )}
                         <form.Field key={groovy ? 'groovy' : 'java'} name={groovy ? 'groovyBody' : 'javaBody'}>

@@ -5,11 +5,46 @@
    background: rgba(250, 204, 21, 0.28);
  }
 
- .outer-watch-invocation-token {
+.line-watch-target {
+  border-left: 3px solid rgb(22, 163, 74);
+  margin-left: 4px;
+  cursor: pointer;
+}
+
+.outer-watch-invocation-token {
    background: rgba(34, 197, 94, 0.2);
    border-bottom: 1px solid rgb(22, 163, 74);
    cursor: pointer;
  }
+
+/* 整页固定一屏高: 左栏只滚动 tab 内容, 右栏日志始终可见. 页面缩放会同时缩小 vh, 这里除回来 */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh / var(--page-zoom, 1));
+  overflow: hidden;
+}
+
+/* tab 栏固定, 每个 tab 的内容各自滚动 */
+.workspace-card {
+  height: 100%;
+}
+
+.workspace-card > .tabs-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.workspace-card > .tabs-container > .tabs-list {
+  flex-shrink: 0;
+}
+
+.workspace-card > .tabs-container > [role='tabpanel'] {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
 
 /* 左右分栏(SplitPane): 中间竖条可拖动调整占比 */
 .split-pane {
