@@ -98,7 +98,7 @@ export default function LogContent() {
         }
     }
 
-    return <div className="w-full">
+    return <div className="flex h-full w-full flex-col">
         <div className="mb-2 flex items-center gap-2">
             <Button size="sm" className="bg-[var(--w-green)] hover:bg-[var(--w-green-dark)] hover:text-white" onPress={() => { logRef.current = []; setLog(logRef.current) }}>clear log</Button>
             <Dialog title={"Effected"} trigger={<Button size="sm" className="bg-[var(--w-indigo)] hover:bg-[var(--w-indigo-dark)] hover:text-white">effected classes</Button>}>
@@ -109,8 +109,8 @@ export default function LogContent() {
                 onSelectedItemChange={(e) => {setLevel(['debug', 'info'].indexOf(e.selectedItem)) }}>
             </Select>
         </div>
-        <Card>
-            <Editor height="calc(100vh - 150px)" defaultLanguage="java" width={'100%'}
+        <Card className="min-h-0 flex-1">
+            <Editor height="100%" defaultLanguage="java" width={'100%'}
                 value={log.filter(it => it.level >= level).map(msg => `[${msg.id}][${moment(msg.timestamp).format("YYYYMMDD HH:mm:ss")}]\n${msg.content}`).join('\n')}
                 theme="vs-dark"
                 options={{ readOnly: true, wordWrap: true, automaticLayout: true }}

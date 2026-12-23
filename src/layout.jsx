@@ -42,9 +42,11 @@ export default function Layout() {
 
     useEffect(() => {
         document.documentElement.style.zoom = pageZoom;
+        document.documentElement.style.setProperty('--page-zoom', pageZoom);
         window.localStorage.setItem('swapper-page-zoom', String(pageZoom));
         return () => {
             document.documentElement.style.zoom = '';
+            document.documentElement.style.removeProperty('--page-zoom');
         };
     }, [pageZoom]);
 
@@ -120,8 +122,7 @@ export default function Layout() {
                 toast(`unsupported message type: ${payload.type}`);
                 return null;
             }
-            const hasExplicitLoader = ['LINE_WATCH', 'DECOMPILE'].includes(payload.type) && payload.classLoaderHash;
-            if (CLASS_LOADER_MESSAGE_TYPES.has(payload.type) && !hasExplicitLoader) {
+            if (CLASS_LOADER_MESSAGE_TYPES.has(payload.type)) {
                 if (classLoaderHash) {
                     argumentsPayload.classLoaderHash = classLoaderHash;
                 } else {
@@ -202,7 +203,7 @@ export default function Layout() {
                 lineHeight: 1.45,
             },
         }} /></div>
-        <div>
+        <div className='app-shell'>
             <div className='m-2 flex flex-wrap items-end gap-3'>
                 <div>
                     <Input size="sm" value={urlInput} className='w-[550px]' defaultValue={defaultUrl} onChange={setUrlInput} aria-label='urlInput'></Input>
@@ -246,9 +247,9 @@ export default function Layout() {
                     </div>
                     <Button size="sm" onPress={refreshClassLoaders}>Refresh ClassLoaders</Button>
                 </div>
-                <SplitPane className='p-2' left={
-                    <Card className='min-w-0'>
-                        <Tabs variant='line' tabPanelClassName='min-h-[84vh] pt-2'>
+                <SplitPane className='min-h-0 flex-1 p-2' left={
+                    <Card className='workspace-card min-w-0'>
+                        <Tabs variant='line' tabPanelClassName='pt-2'>
                             <TabsItem title='Watch'>
                                 <Watch />
                             </TabsItem>

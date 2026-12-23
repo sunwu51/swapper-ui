@@ -1,161 +1,224 @@
-import { useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Button } from '@sunwu51/camel-ui'
-import toast from 'react-hot-toast'
-import { useWebSocketContext } from '@/layout'
-import { genTraceId, TabPanelItem } from '@/tabs/Common'
-import { indexSourceLines, lineTarget } from './lineWatch.js'
-
-const inputStyle = 'mt-1 block w-full rounded border border-gray-400 bg-white px-2 py-1 font-mono text-sm'
-const describe = group => `${group.declaringClass}#${group.method}${group.descriptor} · source ${group.originalLine}`
+import { Button, Input, Radio, RadioGroup } from "@sunwu51/camel-ui";
+import { TabPanelItem, genTraceId } from "@/tabs/Common";
+import { useForm } from '@tanstack/react-form'
+import { useWebSocketContext } from "@/layout";
+import { ReadyState } from "@/layout";
+import toast from "react-hot-toast";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MaxHitField, maxHitPayload } from "./MaxHitField";
+import { WatchGroovy } from "./WatchGroovy";
+import { InspectClassDialog, InspectPanel, useClassInspector } from "./ClassInspector";
+import { indexSourceLines, lineNumberLabels, lineTarget, selectedDescriptor, sortSourceLines } from './lineWatch.js'
 
 export function LineWatchForm() {
-    const { classLoaderHash, apiBaseUrl } = useWebSocketContext()
+    const { sendMessage, readyState, classLoaderHash, apiBaseUrl } = useWebSocketContext();
+    const [selected, setSelected] = useState(null);
+    // Set when the clicked row belongs to several source lines or methods.
+    const [candidates, setCandidates] = useState(null);
+    const inspector = useClassInspector(() => {
+        setSelected(null);
+        setCandidates(null);
+    });
+    const { result, close } = inspector;
+    const editorRef = useRef(null);
+    const decorationsRef = useRef([]);
+    const fieldsRef = useRef({});
+    const selectedEntryRef = useRef(null);
+    const groups = useMemo(() => sortSourceLines(result?.sourceLines), [result]);
+    const rows = useMemo(() => indexSourceLines(groups), [groups]);
+    const editorOptions = useMemo(() => {
+        const labels = lineNumberLabels(rows, result?.source?.split(/\r?\n/).length || 0);
+        return {
+            lineNumbers: row => labels[row - 1] ?? String(row),
+            lineNumbersMinChars: 1 + Math.max(3, ...labels.map(label => label.length)),
+        };
+    }, [rows, result]);
+    const rowsRef = useRef(rows);
+    rowsRef.current = rows;
+    const form = useForm({
+        defaultValues: {
+            signature: '',
+            line: '',
+            printFormat: 1,
+            depthForJson: 3,
+            maxHit: '',
+            groovy: '',
+        },
+        onSubmit: async ({ value }) => {
+            const data = {
+                id: genTraceId(),
+                timestamp: new Date().getTime(),
+                type: "LINE_WATCH",
+                ...value,
+                line: Number(value.line),
+                descriptor: selectedDescriptor(selected, value),
+                maxHit: maxHitPayload(value.maxHit),
+            }
+            if (readyState == ReadyState.OPEN) {
+                sendMessage(JSON.stringify(data))
+                close();
+            } else {
+                toast('❗ http status invalid')
+            }
+        },
+    })
+
+    const decorate = useCallback((editor) => {
+        if (!editor) return;
+        const wholeLine = (row, options) => ({
+            range: { startLineNumber: row, startColumn: 1, endLineNumber: row, endColumn: 1 },
+            options: { isWholeLine: true, ...options },
+        });
+        decorationsRef.current = editor.deltaDecorations(decorationsRef.current, [
+            ...[...rows.keys()].map(row => wholeLine(row, { linesDecorationsClassName: 'line-watch-target' })),
+            ...(selected?.decompiledLines || []).map(row => wholeLine(row, { className: 'outer-watch-invocation-line' })),
+        ]);
+    }, [rows, selected]);
+    useEffect(() => {
+        decorate(editorRef.current);
+        selectedEntryRef.current?.scrollIntoView({ block: 'nearest' });
+    }, [decorate, selected]);
+    // Another JVM or ClassLoader can hold a different version of the class.
+    useEffect(() => () => {
+        setSelected(null);
+        close();
+    }, [classLoaderHash, apiBaseUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const select = (group, reveal) => {
+        for (const [name, value] of Object.entries(lineTarget(group))) {
+            fieldsRef.current[name]?.handleChange(String(value));
+        }
+        setSelected(group);
+        if (reveal) editorRef.current?.revealLineInCenter(group.decompiledLines[0]);
+    };
+    const selectRow = (row) => {
+        const targets = rowsRef.current.get(row);
+        if (!targets) return;
+        if (targets.length > 1) {
+            setSelected(null);
+            setCandidates(targets);
+        } else {
+            setCandidates(null);
+            select(targets[0]);
+        }
+    };
+    const selectRowRef = useRef(selectRow);
+    selectRowRef.current = selectRow;
+
+    const textField = (name, label, placeholder, validate, type) =>
+        <div className="my-2">
+            <form.Field name={name} validators={{ onChange: validate }}>
+                {(field) => {
+                    fieldsRef.current[name] = field;
+                    return <>
+                        <Input size="sm" className="p-0"
+                            name={field.name}
+                            type={type}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
+                            onChange={(v) => field.handleChange(v)}
+                            label={label}
+                            placeholder={placeholder}
+                        ></Input>
+                        {field.state.meta.errors ? (
+                            <em role="alert" className="text-[var(--w-red)]">{field.state.meta.errors.join(', ')}</em>
+                        ) : null}
+                    </>;
+                }}
+            </form.Field>
+        </div>;
+
     return <TabPanelItem title="LineWatch">
-        <LineWatchFields key={apiBaseUrl + '/' + classLoaderHash} />
-    </TabPanelItem>
-}
-
-function LineWatchFields() {
-    const { sendMessage, classLoaderHash } = useWebSocketContext()
-    const [signature, setSignature] = useState('')
-    const [descriptor, setDescriptor] = useState('')
-    const [line, setLine] = useState('')
-    const [loader, setLoader] = useState('')
-    const [hits, setHits] = useState('')
-    const [format, setFormat] = useState('1')
-    const [depth, setDepth] = useState('3')
-    const [result, setResult] = useState(null)
-    const [busy, setBusy] = useState(false)
-    const [choices, setChoices] = useState([])
-    const selected = choices.length === 1 ? choices[0] : null
-    const rows = useMemo(() => indexSourceLines(result?.sourceLines), [result])
-    const highlighted = useMemo(() => new Set(selected?.decompiledLines), [selected])
-    const classLoader = loader.trim() || classLoaderHash || undefined
-
-    async function inspect() {
-        if (hits && (!Number.isInteger(Number(hits)) || Number(hits) < 1 || Number(hits) > 2147483647)) {
-            return toast('Max hits must be a positive integer up to 2147483647')
-        }
-        if (format === '2' && !/^[1-5]$/.test(depth)) return toast('JSON depth must be 1–5')
-        const className = signature.split('#')[0].trim()
-        if (!className) return toast('Enter a class name first')
-        setBusy(true)
-        try {
-            const response = await sendMessage({ type: 'DECOMPILE', id: genTraceId(), className, classLoaderHash: classLoader })
-            const data = response?.result?.structuredContent?.data?.data
-            if (data?.source) {
-                setChoices([])
-                setResult(data)
-            }
-        } finally {
-            setBusy(false)
-        }
-    }
-
-    async function install(target) {
-        setBusy(true)
-        try {
-            const response = await sendMessage({
-                type: 'LINE_WATCH', id: genTraceId(), classLoaderHash: classLoader,
-                ...target, printFormat: Number(format), depthForJson: format === '2' ? Number(depth) : 3,
-                maxHit: hits ? Number(hits) : undefined,
-            })
-            if (response?.result?.structuredContent?.success) {
-                setSignature(target.signature)
-                setDescriptor(target.descriptor)
-                setLine(String(target.line))
-                setResult(null)
-                toast.success('LineWatch installed')
-            }
-        } finally {
-            setBusy(false)
-        }
-    }
-
-    return <form className="m-2 space-y-3 text-sm" onSubmit={event => {
-        event.preventDefault()
-        if (!/^[^#]+#[^#]+$/.test(signature.trim())) return toast('Enter Class#method')
-        install({ signature: signature.trim(), descriptor: descriptor.trim(), line: Number(line) })
-    }}>
-        <p>Capture live variables before a source line. Requires line and variable debug tables.
-            Agent code may run on the first line. Kotlin inline line numbers can be synthetic.</p>
-        <label className="block">Class or Class#method
-            <input className={inputStyle} required value={signature} placeholder="pkg.Service#run"
-                onChange={e => setSignature(e.target.value)} />
-        </label>
-        <label className="block">ClassLoader hash
-            <input className={inputStyle} value={loader} placeholder={classLoaderHash || 'auto-detect'}
-                onChange={e => setLoader(e.target.value)} />
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-            <label>Max hits
-                <input className={inputStyle} type="number" min="1" max="2147483647" placeholder="JVM default"
-                    value={hits} onChange={e => setHits(e.target.value)} />
-            </label>
-            <label>Format
-                <select className={inputStyle} value={format} onChange={e => setFormat(e.target.value)}>
-                    <option value="1">Text · object IDs</option>
-                    <option value="2">JSON · fields</option>
-                </select>
-            </label>
-            {format === '2' && <label>JSON depth
-                <input className={inputStyle} required type="number" min="1" max="5"
-                    value={depth} onChange={e => setDepth(e.target.value)} />
-            </label>}
+        <div className="mx-2 mt-4 flex flex-wrap items-center gap-3">
+            <Button size="sm" type="button"
+                onPress={() => inspector.start(form.state.values.signature.split('#')[0].trim())}>Inspect lines</Button>
+            <span className="text-sm text-gray-600">
+                Click a code line or list entry to fill the method and source line.
+            </span>
         </div>
-        <Button type="button" size="sm" isDisabled={busy} onPress={inspect}>Inspect lines</Button>
-        <div className="grid grid-cols-[2fr_1fr] gap-3">
-            <label>JVM descriptor
-                <input className={inputStyle} required value={descriptor} placeholder="(I)V"
-                    onChange={e => setDescriptor(e.target.value)} />
-            </label>
-            <label>Source line
-                <input className={inputStyle} required type="number" min="1" max="65535" value={line}
-                    onChange={e => setLine(e.target.value)} />
-            </label>
+        <div className="my-4 mx-2">
+            <p>line-watch prints the live local variables right before a source line runs, the class must be compiled with -g</p>
         </div>
-        <Button type="submit" size="sm" isDisabled={busy}>Install LineWatch</Button>
-        {result && createPortal(<div className="fixed inset-0 z-[10000] flex bg-black/50 p-5">
-            <section role="dialog" aria-modal="true" aria-label="Inspect lines"
-                className="mx-auto flex w-full max-w-6xl flex-col rounded bg-white shadow-xl">
-                <header className="flex items-center justify-between gap-4 p-4">
-                    <div className="min-w-0 break-all"><strong>Inspect lines · {result.className}</strong>
-                        <p className="text-sm">Source / decompiled · Select a row to highlight all rows for that source line.</p>
-                        {(result.mappingWarning || !rows.size) && <p role="alert">{result.mappingWarning ||
-                            'No mapped source lines. Check LineNumberTable debug information.'}</p>}
-                    </div>
-                    <Button type="button" size="sm" onPress={() => setResult(null)}>Close</Button>
-                </header>
-                <div className="flex-1 overflow-auto bg-slate-950 font-mono text-sm text-slate-100">
-                    <div className="w-max min-w-full">
-                        {result.source.split(/\r?\n/).map((text, index) => {
-                            const row = index + 1
-                            const targets = rows.get(row)
-                            const active = highlighted.has(row)
-                            return <button key={row} type="button" disabled={!targets} aria-pressed={active}
-                                onClick={() => setChoices(targets)}
-                                className={`flex w-full whitespace-pre text-left leading-6 disabled:text-slate-400 ${active ? 'bg-amber-200 text-black' : 'enabled:hover:bg-slate-700'}`}>
-                                <span className="sticky left-0 mr-3 inline-block min-w-32 bg-slate-800 px-2 text-right text-cyan-200">
-                                    {targets?.map(t => t.originalLine).join(',') || '–'} / {row}
-                                </span>{text}
-                            </button>
-                        })}
-                    </div>
+        <div className="my-4 mx-2">
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    form.handleSubmit();
+                }}
+            >
+                {textField('signature', 'Input the method signature', 'package.name.ClassName#methodName',
+                    ({ value }) => value.split('#').length != 2 || value.split('#').filter(it => it.length > 0).length != 2 ? 'Invalid signature' : undefined)}
+                {textField('line', 'Input the source line (original, not decompiled)', 'e.g. 42',
+                    ({ value }) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 65535 ? undefined : 'Source line must be 1 to 65535', 'number')}
+                <div className="my-2">
+                    <form.Field name="printFormat">
+                        {(field) => (
+                            <RadioGroup variant="segmented" size="sm" className="p-0"
+                                name={field.name}
+                                onBlur={field.handleBlur}
+                                onChange={(v) => field.handleChange(parseInt(v))}
+                                label="PrintFormat" defaultValue={1}>
+                                <Radio value={1}>toString</Radio>
+                                <Radio value={2}>toJson</Radio>
+                            </RadioGroup>)}
+                    </form.Field>
                 </div>
-                <footer className="flex items-center justify-between gap-4 p-4">
-                    <div className="max-h-40 overflow-auto break-all">
-                        {choices.length > 1 ? <>Choose the exact method and source line
-                            {choices.map((group, i) => <button type="button" key={i}
-                                className="block p-1 text-left text-blue-800 underline"
-                                onClick={() => setChoices([group])}>{describe(group)}</button>)}
-                        </> : selected ? describe(selected) : 'Select a mapped source line'}
-                        <p className="text-xs">Max hits {hits || 'default'} · {format === '2' ? 'JSON' : 'Text'} · Loader {classLoader || 'auto'}</p>
+                <div className="my-2">
+                    <form.Field name="depthForJson" validators={{
+                        onChange: ({ value }) => value >= 1 && value <= 5 ? undefined : 'JSON depth must be 1 to 5',
+                    }}>
+                        {(field) => (
+                            <>
+                                <Input size="sm" className="p-0"
+                                    label="JSON depth"
+                                    type="number"
+                                    defaultValue="3"
+                                    name={field.name}
+                                    onBlur={field.handleBlur}
+                                    onChange={(v) => field.handleChange(parseInt(v))}
+                                ></Input>
+                                {field.state.meta.errors ? (
+                                    <em role="alert" className="text-[var(--w-red)]">{field.state.meta.errors.join(', ')}</em>
+                                ) : null}
+                            </>
+                        )}
+                    </form.Field>
+                </div>
+                <MaxHitField form={form} />
+                <WatchGroovy form={form} line />
+                <Button size="sm" type="submit">watch</Button>
+            </form>
+        </div>
+        <InspectClassDialog title="Inspect class lines" dialog={inspector.dialog} />
+        {inspector.open && result && <InspectPanel title="Inspect lines" hint="source line / decompiled line, rows of one source line are selected together"
+            result={result} onClose={close} editorOptions={editorOptions}
+            onMount={(editor) => {
+                editorRef.current = editor;
+                decorationsRef.current = [];
+                decorate(editor);
+                editor.onMouseDown((event) => {
+                    if (event.target.position) selectRowRef.current(event.target.position.lineNumber);
+                });
+            }}>
+            {result.mappingWarning && <div role="alert" className="border-b border-gray-200 p-3 text-sm text-[var(--w-red)]">{result.mappingWarning}</div>}
+            {candidates && <div className="flex items-center justify-between gap-2 border-b border-gray-200 p-3 text-sm">
+                <span>This row has {candidates.length} sources, pick one.</span>
+                <Button size="sm" type="button" onPress={() => setCandidates(null)}>Show all</Button>
+            </div>}
+            {(candidates || groups).map((group) =>
+                <button key={`${group.declaringClass}#${group.method}${group.descriptor}:${group.originalLine}`}
+                    ref={selected === group ? selectedEntryRef : undefined}
+                    type="button" onClick={() => select(group, true)}
+                    className={`block w-full border-b border-gray-200 p-3 text-left hover:bg-yellow-50 ${selected === group ? 'bg-yellow-100' : ''}`}>
+                    <div className="font-semibold break-all">source line {group.originalLine} · {group.method}</div>
+                    <div className="mt-1 text-xs text-gray-600 break-all">{group.descriptor}</div>
+                    <div className="mt-1 break-all text-xs text-gray-500">
+                        {group.declaringClass} · decompiled line {group.decompiledLines.join(', ')}
                     </div>
-                    <Button type="button" size="sm" isDisabled={busy || !selected}
-                        onPress={() => install(lineTarget(selected))}>Confirm LineWatch</Button>
-                </footer>
-            </section>
-        </div>, document.body)}
-    </form>
+                </button>)}
+            {groups.length === 0 &&
+                <div className="p-4 text-sm text-gray-500">No mapped source line found. The class may be compiled without line numbers.</div>}
+        </InspectPanel>}
+    </TabPanelItem>
 }
