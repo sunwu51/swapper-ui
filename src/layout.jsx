@@ -120,7 +120,8 @@ export default function Layout() {
                 toast(`unsupported message type: ${payload.type}`);
                 return null;
             }
-            if (CLASS_LOADER_MESSAGE_TYPES.has(payload.type)) {
+            const hasExplicitLoader = ['LINE_WATCH', 'DECOMPILE'].includes(payload.type) && payload.classLoaderHash;
+            if (CLASS_LOADER_MESSAGE_TYPES.has(payload.type) && !hasExplicitLoader) {
                 if (classLoaderHash) {
                     argumentsPayload.classLoaderHash = classLoaderHash;
                 } else {
@@ -228,6 +229,8 @@ export default function Layout() {
             <WebSocketContext.Provider value={{
                 sendMessage,
                 lastMessage,
+                classLoaderHash,
+                apiBaseUrl,
                 readyState,
             }}>
                 <div className='mx-2 flex items-end gap-3'>
@@ -275,6 +278,7 @@ const CLASS_LOADER_MESSAGE_TYPES = new Set([
     'OUTER_WATCH',
     'TRACE',
     'MONITOR',
+    'LINE_WATCH',
     'CHANGE_BODY',
     'CHANGE_RESULT',
     'REPLACE_CLASS',
@@ -301,6 +305,7 @@ function messageTypeToToolName(type) {
         OUTER_WATCH: 'outer_watch',
         TRACE: 'trace',
         MONITOR: 'monitor',
+        LINE_WATCH: 'line_watch',
         CHANGE_BODY: 'change_body',
         CHANGE_RESULT: 'change_result',
         REPLACE_CLASS: 'replace_class',

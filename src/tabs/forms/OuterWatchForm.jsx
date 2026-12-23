@@ -1,3 +1,4 @@
+import { buildInspectionModel, invocationLabel, ambiguous } from './inspection.js';
 import { validateWatchScript } from "./watchScript";
 import { WatchGroovy } from "./WatchGroovy";
 import { Button, Checkbox, Input, Radio, RadioGroup } from "@sunwu51/camel-ui";
@@ -39,7 +40,7 @@ export function OuterWatchForm() {
             options: { inlineClassName: 'outer-watch-invocation-token' },
         }));
         for (const invocation of visibleInvocations) {
-            if (invocation !== selected) continue;
+            if (!invocation.decompiledLine || invocation !== selected) continue;
             decorations.push({
                 range: {
                     startLineNumber: invocation.decompiledLine,
@@ -153,11 +154,8 @@ export function OuterWatchForm() {
     };
 
     const selectInvocationTarget = (target) => {
-        const signatures = new Set(target.invocations.map(
-            invocation => `${invocation.owner}#${invocation.name}`,
-        ));
-        if (signatures.size > 1) {
-            toast('This line contains same-name calls from different classes. Select the exact call from the right list.', {
+        if (ambiguous(target.invocations)) {
+            toast('Multiple call signatures here. Select the call from the list. OuterWatch matches by name across overloads.', {
                 position: 'top-left',
                 style: {
                     minWidth: '220px',
@@ -172,7 +170,7 @@ export function OuterWatchForm() {
         <div className="mx-2 mt-4 flex flex-wrap items-center gap-3">
             <Button size="sm" type="button" onPress={() => setClassNameDialogOpen(true)}>Inspect calls</Button>
             <span className="text-sm text-gray-600">
-                Inspect a class, then click a call in the source or call list to fill the OuterWatch methods.
+                Click a call or list entry to fill both methods. OuterWatch matches overloads by name.
             </span>
         </div>
         <div className="my-4 mx-2">
@@ -351,71 +349,15 @@ export function OuterWatchForm() {
                             className={`block w-full border-b border-gray-200 p-3 text-left hover:bg-yellow-50 ${selectedInvocation === invocation ? 'bg-yellow-100' : ''}`}>
                             <div className="font-semibold break-all">{invocation.owner}#{invocation.name}</div>
                             <div className="mt-1 text-xs text-gray-600 break-all">{invocation.descriptor}</div>
-                            <div className="mt-1 text-xs text-gray-500">
-                                {invocation.opcode} · {invocation.outerMethod} · decompiled line {invocation.decompiledLine}
+                            <div className="mt-1 break-all text-xs text-gray-500">
+                                {invocation.opcode} · {invocation.declaringClass}#{invocation.outerMethod}{invocation.outerDescriptor} · {invocationLabel(invocation)}
                             </div>
                         </button>)}
                     {visibleInvocations.length === 0 &&
-                        <div className="p-4 text-sm text-gray-500">No mapped method invocation found.</div>}
+                        <div className="p-4 text-sm text-gray-500">No method invocation found.</div>}
                 </div>
             </div>
         </div>, document.body)}
     </TabPanelItem>
 
-}
-
-function buildInspectionModel(decompileResult) {
-    if (!decompileResult?.source) {
-        return { visibleInvocations: [], invocationTargets: [] };
-    }
-    const lines = decompileResult.source.split(/\r?\n/);
-    const invocationGroups = new Map();
-    for (const invocation of decompileResult.invocations || []) {
-        if (!invocation.decompiledLine || invocation.name === '<init>' || invocation.name === '<clinit>') {
-            continue;
-        }
-        const line = lines[invocation.decompiledLine - 1];
-        if (line === undefined) continue;
-        const key = `${invocation.decompiledLine}:${invocation.name}`;
-        if (!invocationGroups.has(key)) invocationGroups.set(key, { line, invocations: [] });
-        invocationGroups.get(key).invocations.push(invocation);
-    }
-
-    const visibleInvocations = [];
-    const invocationTargets = [];
-    for (const { line, invocations } of invocationGroups.values()) {
-        const { decompiledLine, name } = invocations[0];
-        const columns = findCallTokenColumns(line, name);
-        if (columns.length === 0) continue;
-        visibleInvocations.push(...invocations);
-        for (const column of columns) {
-            const startColumn = column + 1;
-            invocationTargets.push({
-                invocations,
-                range: {
-                    startLineNumber: decompiledLine,
-                    startColumn,
-                    endLineNumber: decompiledLine,
-                    endColumn: startColumn + name.length,
-                },
-            });
-        }
-    }
-    return { visibleInvocations, invocationTargets };
-}
-
-function findCallTokenColumns(line, methodName) {
-    const columns = [];
-    let fromIndex = 0;
-    while (fromIndex < line.length) {
-        const index = line.indexOf(methodName, fromIndex);
-        if (index < 0) break;
-        const before = index > 0 ? line[index - 1] : '';
-        let afterIndex = index + methodName.length;
-        while (afterIndex < line.length && /\s/.test(line[afterIndex])) afterIndex++;
-        const identifierBefore = before && /[\w$]/.test(before);
-        if (!identifierBefore && line[afterIndex] === '(') columns.push(index);
-        fromIndex = index + methodName.length;
-    }
-    return columns;
 }
