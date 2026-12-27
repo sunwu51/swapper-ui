@@ -47,7 +47,10 @@ export function ChangeEditor({ form, inner = false }) {
                                 Use target, args, ctx and mdc. {inner
                                     ? 'target is the callee. Call proceed() to run the original with the current args (repeated calls repeat execution), or return a replacement to skip it.'
                                     : 'Return the new value directly. The original body will not run.'}
-                                {' '}Groovy converts the result on each invocation. Conversion errors and null for primitives propagate to the caller. Void ignores the result. Published Library modules can be called by name, e.g. demo.add(1, 2).
+                                {' '}Void methods ignore the result. Published Library modules can be called by name, e.g. demo.add(1, 2).
+                                <strong className="mt-2 block border-l-2 border-[var(--w-orange)] pl-2 font-bold">
+                                    Groovy is dynamically typed and converts return values at runtime. If conversion fails or a primitive receives null, the caller gets an exception. Test before using in production. For stricter type checking, choose ASM or Javassist.
+                                </strong>
                             </p>
                         ) : (
                             <p className="my-2 text-xs">
