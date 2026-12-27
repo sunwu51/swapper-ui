@@ -1,6 +1,6 @@
 import { buildInspectionModel, invocationLabel, ambiguous } from './inspection.js';
-import { validateWatchScript } from "./watchScript";
-import { WatchGroovy } from "./WatchGroovy";
+import { validateWatchScript, watchPayload } from "./watchScript";
+import { WatchScriptEditor } from "./WatchScriptEditor";
 import { Button, Checkbox, Input, Radio, RadioGroup } from "@sunwu51/camel-ui";
 import { TabPanelItem, genTraceId } from "@/tabs/Common";
 import { useForm } from '@tanstack/react-form'
@@ -56,7 +56,10 @@ export function OuterWatchForm() {
             innerSignature: '',
             includeNested: true,
             printLvt: false,
+            engine: 'groovy',
             groovy: '',
+            kotlin: '',
+            libraryNames: [],
             scriptOnly: false,
             maxHit: '',
         },
@@ -67,7 +70,7 @@ export function OuterWatchForm() {
                 id: genTraceId(),
                 timestamp: new Date().getTime(),
                 type: "OUTER_WATCH",
-                ...value,
+                ...watchPayload(value),
                 maxHit: maxHitPayload(value.maxHit),
             }
             if (readyState == ReadyState.OPEN) {
@@ -222,7 +225,7 @@ export function OuterWatchForm() {
                     </form.Field>
                 </div>
                 <MaxHitField form={form} />
-                <WatchGroovy form={form} outer />
+                <WatchScriptEditor form={form} outer />
                 <div className="flex gap-2">
                     <Button size="sm" type="submit">watch</Button>
                 </div>

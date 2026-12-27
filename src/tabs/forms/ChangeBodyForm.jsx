@@ -14,7 +14,7 @@ export function ChangeBodyForm() {
     const { sendMessage, readyState } = useWebSocketContext();
     const form = useForm({
         defaultValues: {
-            mode: 2,
+            engine: "groovy",
             javaBody: defaultChangeBodyCode,
             groovyBody: 'return UUID.randomUUID().toString()',
             signature: '',
@@ -27,8 +27,8 @@ export function ChangeBodyForm() {
                 type: "CHANGE_BODY",
                 className: value.signature.split("#")[0],
                 method: value.signature.split("#")[1],
-                body: value.mode === 2 ? value.groovyBody : value.javaBody,
-                mode: value.mode,
+                body: value.engine === "groovy" ? value.groovyBody : value.javaBody,
+                engine: value.engine,
                 paramTypes: value.paramTypes.split(",").map(it => it.trim())
                     .filter(it => it.length !== 0)
             }
