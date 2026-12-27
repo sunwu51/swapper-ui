@@ -1,6 +1,8 @@
+import KotlinPluginStatus from "./KotlinPluginStatus";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Editor } from "@monaco-editor/react";
-import { Badge, Button, Details, Input, Select } from "@sunwu51/camel-ui";
+import KotlinLibrary from "./KotlinLibrary";
+import { Badge, Button, Details, Input, Select, Radio, RadioGroup } from "@sunwu51/camel-ui";
 import toast from "react-hot-toast";
 import { ReadyState, useWebSocketContext } from "@/layout";
 import {
@@ -10,6 +12,19 @@ import {
 const EXAMPLE_NAMES = Object.keys(EXAMPLES);
 
 export default function Library() {
+    const [engine, setEngine] = useState("groovy");
+    return <div className="p-3">
+        <RadioGroup variant="segmented" size="sm" label="Engine" value={engine} onChange={setEngine}>
+            <Radio value="groovy">Groovy</Radio>
+            <Radio value="kotlin">Kotlin</Radio>
+        </RadioGroup>
+        {engine === "kotlin" && <KotlinPluginStatus />}
+        <div className="mt-3" hidden={engine !== "groovy"}><GroovyLibrary /></div>
+        <div className="mt-3" hidden={engine !== "kotlin"}><KotlinLibrary /></div>
+    </div>;
+}
+
+function GroovyLibrary() {
     const { sendMessage, readyState } = useWebSocketContext();
     const [copies, setCopies] = useState(readCopies);
     const [modules, setModules] = useState(null);
@@ -87,7 +102,7 @@ export default function Library() {
         }
     }
 
-    return <div className="p-3">
+    return <div>
         <p className="mb-3 text-sm">
             Define functions once, publish them, then call them by name in Eval, Watch, OuterWatch, LineWatch, and ChangeBody or ChangeResult with the Groovy engine, e.g. <code>demo.add(1, 2)</code>.
         </p>

@@ -1,3 +1,4 @@
+import { watchPayload } from "./watchScript";
 import { Button, Input, Radio, RadioGroup } from "@sunwu51/camel-ui";
 import { TabPanelItem, genTraceId } from "@/tabs/Common";
 import { useForm } from '@tanstack/react-form'
@@ -6,7 +7,7 @@ import { ReadyState } from "@/layout";
 import toast from "react-hot-toast";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MaxHitField, maxHitPayload } from "./MaxHitField";
-import { WatchGroovy } from "./WatchGroovy";
+import { WatchScriptEditor } from "./WatchScriptEditor";
 import { InspectClassDialog, InspectPanel, useClassInspector } from "./ClassInspector";
 import { indexSourceLines, lineNumberLabels, lineTarget, selectedDescriptor, sortSourceLines } from './lineWatch.js'
 
@@ -42,14 +43,17 @@ export function LineWatchForm() {
             printFormat: 1,
             depthForJson: 3,
             maxHit: '',
+            engine: 'groovy',
             groovy: '',
+            kotlin: '',
+            libraryNames: [],
         },
         onSubmit: async ({ value }) => {
             const data = {
                 id: genTraceId(),
                 timestamp: new Date().getTime(),
                 type: "LINE_WATCH",
-                ...value,
+                ...watchPayload(value),
                 line: Number(value.line),
                 descriptor: selectedDescriptor(selected, value),
                 maxHit: maxHitPayload(value.maxHit),
@@ -186,7 +190,7 @@ export function LineWatchForm() {
                     </form.Field>
                 </div>
                 <MaxHitField form={form} />
-                <WatchGroovy form={form} line />
+                <WatchScriptEditor form={form} line />
                 <Button size="sm" type="submit">watch</Button>
             </form>
         </div>

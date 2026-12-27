@@ -1,5 +1,5 @@
-import { validateWatchScript } from "./watchScript";
-import { WatchGroovy } from "./WatchGroovy";
+import { validateWatchScript, watchPayload } from "./watchScript";
+import { WatchScriptEditor } from "./WatchScriptEditor";
 import { Button,  Input, Radio, RadioGroup } from "@sunwu51/camel-ui";
 import { TabPanelItem, genTraceId } from "@/tabs/Common";
 import { useForm } from '@tanstack/react-form'
@@ -16,7 +16,10 @@ export function WatchForm() {
             minCost: 0,
             printFormat: 1,
             depthForJson: 3,
+            engine: 'groovy',
             groovy: '',
+            kotlin: '',
+            libraryNames: [],
             scriptOnly: false,
             maxHit: '',
         },
@@ -28,7 +31,7 @@ export function WatchForm() {
                 id: genTraceId(),
                 timestamp: new Date().getTime(),
                 type: "WATCH",
-                ...value,
+                ...watchPayload(value),
                 maxHit: maxHitPayload(value.maxHit),
             }
             if (readyState == ReadyState.OPEN) {
@@ -128,7 +131,7 @@ export function WatchForm() {
                     </form.Field>
                 </div>
                 <MaxHitField form={form} />
-                <WatchGroovy form={form} />
+                <WatchScriptEditor form={form} />
                 <Button size="sm" type="submit">watch</Button>
             </div>
         </form>

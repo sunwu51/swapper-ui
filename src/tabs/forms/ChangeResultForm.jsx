@@ -15,7 +15,7 @@ export function ChangeResultForm() {
     const { sendMessage, readyState } = useWebSocketContext();
     const form = useForm({
         defaultValues: {
-            mode: 2,
+            engine: "groovy",
             javaBody: defaultChangeResultCode,
             groovyBody: 'return proceed()',
             signature: '',
@@ -34,9 +34,9 @@ export function ChangeResultForm() {
                     .filter(it => it.length !== 0),
                 innerClassName: value.innerSignature.split("#")[0],
                 innerMethod: value.innerSignature.split("#")[1],
-                mode: value.mode,
+                engine: value.engine,
                 includeNested: value.includeNested,
-                body: value.mode === 2 ? value.groovyBody : value.javaBody,
+                body: value.engine === "groovy" ? value.groovyBody : value.javaBody,
 
             }
             if (readyState == ReadyState.OPEN) {
