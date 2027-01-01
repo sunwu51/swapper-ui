@@ -84,3 +84,148 @@
   cursor: col-resize !important;
   user-select: none !important;
 }
+
+/* MBean: 上面是可拖动高度的对象树, 下面的详情单独滚动 */
+.mbean-tree {
+  flex: none;
+  height: 36%;
+  min-height: 96px;
+  max-height: 75%;
+  overflow: auto;
+  resize: vertical;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  padding: 4px;
+}
+
+.mbean-row {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding-block: 2px;
+  border-radius: var(--r-sm);
+  font-size: 0.875rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mbean-row:hover {
+  background: var(--c-muted);
+}
+
+.mbean-row:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: -2px;
+}
+
+.mbean-row[aria-current='true'] {
+  background: var(--c-primary-tint);
+  font-weight: 600;
+}
+
+.mbean-muted {
+  color: var(--c-fg-muted);
+}
+
+.mbean-error {
+  color: var(--c-danger-text);
+  overflow-wrap: anywhere;
+}
+
+.mbean-select {
+  height: 28px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  padding: 0 4px;
+  background: var(--c-surface);
+  color: var(--c-fg);
+}
+
+.mbean-attribute {
+  display: grid;
+  grid-template-columns: minmax(120px, 30%) minmax(0, 1fr);
+  gap: 12px;
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--c-muted);
+  font-size: 0.875rem;
+}
+
+.mbean-attribute dt {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mbean-attribute summary {
+  cursor: pointer;
+}
+
+.mbean-attribute dd,
+.mbean-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.mbean-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mbean-entries {
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  gap: 2px 12px;
+  padding: 2px 0 2px 14px;
+}
+
+.mbean-table th,
+.mbean-table td {
+  border: 1px solid var(--c-muted);
+  padding: 2px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.mbean-table .mbean-text {
+  overflow-wrap: normal;
+}
+
+.mbean-change {
+  margin-left: 6px;
+  color: var(--c-fg-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mbean-change[data-up='true'] {
+  color: var(--c-indicator);
+}
+
+.mbean-edit {
+  margin-left: 8px;
+  color: var(--c-indicator);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.mbean-result {
+  margin: 4px 4px 0 0;
+  border-left: 3px solid var(--c-muted);
+  padding-left: 8px;
+}
+
+.mbean-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: 85vh;
+  overflow: auto;
+  border: 2px solid var(--c-line);
+  border-radius: var(--r-md);
+  padding: 20px;
+  background: var(--c-surface);
+  color: var(--c-fg);
+}
+
+.mbean-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
