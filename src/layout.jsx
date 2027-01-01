@@ -4,6 +4,7 @@ import ChangeBody from './tabs/ChangeBody';
 import Execute from './tabs/Execute';
 import ReplaceClass from './tabs/ReplaceClass';
 import Library from './tabs/Library';
+import MBean from './tabs/MBean';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import LogContent from './logs/LogContent';
 import SplitPane from './SplitPane';
@@ -265,6 +266,9 @@ export default function Layout() {
                             <TabsItem title='Rep/Dec'>
                                 <ReplaceClass />
                             </TabsItem>
+                            <TabsItem title='MBean' className='h-full'>
+                                <MBean />
+                            </TabsItem>
                         </Tabs>
                     </Card>
                 } right={<LogContent />} />
@@ -318,6 +322,8 @@ function messageTypeToToolName(type) {
         EVAL: 'eval',
         GROOVY_LIBRARY: 'groovy_library',
         KOTLIN_PLUGIN: 'kotlin_plugin',
+        MBEAN: 'mbean',
+        MBEAN_WRITE: 'mbean_write',
         DELETE: 'delete_transformer',
         RESET: 'reset',
         PING: 'list_transformers',
